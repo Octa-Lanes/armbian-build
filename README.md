@@ -1,11 +1,11 @@
-> **This repository is used exclusively to build the Octimus-I system image by Octalanes.**  
+> **This repository is used exclusively to build the Octimus-I and Octimus-Steam system images by Octalanes.**  
 > It is not intended for general-purpose Armbian image builds.
 
 ## Repository Scope
 
 **This repository:**
-- Builds the official **Octimus-I production OS image**
-- Includes Octimus-I specific kernel patches, device trees, and resources
+- Builds the official **Octimus-I** and **Octimus-Steam production OS images**
+- Includes Octimus specific kernel patches, device trees, and resources
 
 **This repository does NOT:**
 - Document end-user device setup (available in internal Confluence documentation)
@@ -36,18 +36,27 @@ Enter the repository:
 cd armbian-build
 ```
 
-Build the image:
+Build the image for a board:
 ```bash
 ./compile.sh octimus-i
+./compile.sh octimus-steam
 ```
 
-This one command selects the board and every build option, and asks no questions. The image it makes already
-contains the Octimus-I partitions, packages, users, application and settings. No script has to be run after the
-build or on the board.
+One command selects every build option and asks no questions. The image it makes already contains the Octimus
+partitions, packages, users, application and settings. No script has to be run after the build or on the board, and
+no setup question appears at the first login.
 
-The options are in `userpatches/config-octimus-i.conf` and the steps in `userpatches/extensions/octimus-i/`. Builds
-for other boards do not use them. Any Armbian option can be added to the command and wins over the config, for
-example `CPUTHREADS=6` to use fewer CPU threads, or `KERNEL_BTF=no` when memory is short.
+| Board         | Config                                  | Steps                                                       |
+| ------------- | --------------------------------------- | ----------------------------------------------------------- |
+| Octimus-I     | `userpatches/config-octimus-i.conf`     | `userpatches/extensions/octimus-i/`                         |
+| Octimus-Steam | `userpatches/config-octimus-steam.conf` | The same, and `userpatches/extensions/octimus-steam/`       |
+
+Octimus-Steam is Octimus-I with another device tree overlay, RS232 on `ttyS0` and `ttyS1`, Wi-Fi on SDIO (the USB
+drivers are blocked), Bluetooth on `ttyS2` and boot messages only on the display. Its build also makes a flash kit for
+RKDevTool. Builds for other boards do not use any of this.
+
+Any Armbian option can be added to the command and wins over the config, for example `CPUTHREADS=6` to use fewer CPU
+threads, or `KERNEL_BTF=no` when memory is short.
 
 ### What the build needs
 
@@ -64,7 +73,21 @@ example `CPUTHREADS=6` to use fewer CPU threads, or `KERNEL_BTF=no` when memory 
   ```
   Keep this file: it is the only copy of the passwords. Every board flashed with the image has the same ones, so
   change them with `passwd` on a board that needs its own.
+- **RKDevTool**, only for the Octimus-Steam flash kit. It is not in this public repository. Copy `RKDevTool.exe`,
+  `Language` and `bin` to `userpatches/extensions/octimus-steam/rkdevtool/`, which git ignores. Without it, the build
+  still writes the rest of the kit and warns that RKDevTool is missing.
 - **Internet access**, for the Ubuntu, Kodmai (`hope-apt.8lanes.co`), NodeSource and npm packages.
+
+### Settings that Armbian normally asks for
+
+The time zone is `Asia/Bangkok`. To change it, set `OCTIMUS_TIMEZONE` in `userpatches/config-octimus-i.conf`, which
+both boards use, or add it to the command:
+```bash
+./compile.sh octimus-i OCTIMUS_TIMEZONE=Asia/Singapore
+```
+
+The locale is `en_US.UTF-8`, the keyboard layout is US and the shell is bash. The user is `sun108`, and the desktop
+logs in as this user automatically.
 
 ### Serial number: set it on every machine
 
@@ -74,7 +97,7 @@ image starts with it.** The Kodmai updater uses it to identify the machine to th
 
 To build with other values, edit `userpatches/extensions/octimus-i/resources/machine-info.json` before the build.
 
-### Flash the image
+### Flash the Octimus-I image
 
 The image is in `output/images/`, with its checksum in a `.sha` file next to it. It is not compressed.
 
@@ -83,6 +106,14 @@ command below. **`dd` erases the disk you name, so check the name with `lsblk` f
 ```bash
 sudo dd if=output/images/<image>.img of=/dev/<disk> bs=4M conv=fsync status=progress
 ```
+
+### Flash Octimus-Steam
+
+The build writes the kit to `output/images/octimus-steam-armbian-flash-<date>/`. Copy the folder to a Windows PC and
+follow the `README.md` in it. The kit fits an eMMC of 32 GB or more. The normal image is also in `output/images/`, for
+an SD card.
+
+### Partitions
 
 SD and eMMC can hold the same image at the same time. The board uses the root, boot and user data partitions of the
 one it booted from.
@@ -111,6 +142,16 @@ systemctl status pm2-root nginx kodmai-sw-updater.timer
 journalctl -b -u kodmai-sw-updater
 sudo pm2 list
 ```
+
+### Not tested on a real board
+
+The images were built and checked, but not started on real hardware yet. Check these on the first board of each type:
+
+- it boots from SD and from eMMC, also with the same image on both
+- display, touch, boot logo, sound, network, GPIO and the kiosk
+- the user data partition grows to the size of the storage
+- the Kodmai updater reaches its server with the serial number of the machine
+- Octimus-Steam: flashing the kit with RKDevTool, Wi-Fi, Bluetooth, RS232, both Ethernet ports and USB
 
 ## Build Host Requirements
 

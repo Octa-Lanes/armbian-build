@@ -1,0 +1,292 @@
+/dts-v1/;
+/plugin/;
+/ {
+	compatible = "rockchip,rk3576";
+
+	/* WiFi SDIO controller */
+	fragment@0 {
+		target-path = "/mmc@2a320000";
+		__overlay__ {
+			status = "okay";
+			no-sd;
+			no-mmc;
+			bus-width = <4>;
+			disable-wp;
+			cap-sd-highspeed;
+			cap-sdio-irq;
+			keep-power-in-suspend;
+			non-removable;
+			rockchip,default-sample-phase = <90>;
+		};
+	};
+
+	/* Disable Radxa wifi-chip-en - wrong GPIO bank, conflicts with eth1 RGMII */
+	fragment@1 {
+		target-path = "/wifi-chip-en";
+		__overlay__ {
+			status = "disabled";
+		};
+	};
+
+	/* WiFi platform data */
+	fragment@2 {
+		target-path = "/";
+		__overlay__ {
+			wireless-wlan {
+				compatible = "wlan-platdata";
+				wifi_chip_type = "aic8800d80";
+				WIFI,host_wake_irq = <&gpio0 8 0>;
+				WIFI,poweren_gpio  = <&gpio1 18 0>;
+				status = "okay";
+			};
+		};
+	};
+
+	/* uart0 - */
+	fragment@3 {
+		target-path = "/serial@2ad40000";
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart0m0_xfer>;
+		};
+	};
+
+	/* uart2 - Bluetooth ttyS2 */
+	fragment@4 {
+		target-path = "/serial@2ad50000";
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart2m0_xfer &uart2m0_ctsn>;
+		};
+	};
+
+	/* uart4 - */
+	fragment@5 {
+		target-path = "/serial@2ad70000";
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart4m1_xfer>;
+		};
+	};
+
+	/* uart8 - */
+	fragment@6 {
+		target-path = "/serial@2adb0000";
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart8m1_xfer>;
+		};
+	};
+
+	/* uart5 - RS232 COM0 */
+	fragment@7 {
+		target-path = "/serial@2ad80000";
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart5m1_xfer>;
+		};
+	};
+
+	/* uart7 - RS232 COM1 */
+	fragment@8 {
+		target-path = "/serial@2ada0000";
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&uart7m0_xfer>;
+		};
+	};
+
+	/* Bluetooth platform data */
+	fragment@9 {
+		target-path = "/";
+		__overlay__ {
+			wireless-bluetooth {
+				compatible = "bluetooth-platdata";
+				bt_port = "/dev/ttyS2";
+				BT,reset_gpio    = <&gpio1 19 0>; /* GPIO1_C3 */
+				BT,wake_gpio     = <&gpio1 28 0>; /* GPIO1_D4 */
+				BT,wake_host_irq = <&gpio0 9 0>;  /* GPIO0_B1 */
+				pinctrl-names = "default";
+				pinctrl-0 = <&bt_reset_gpio &bt_wake_gpio &bt_irq_gpio>;
+				status = "okay";
+			};
+		};
+	};
+
+	/* Bluetooth pinctrl */
+	fragment@10 {
+		target-path = "/pinctrl";
+		__overlay__ {
+			wireless-bluetooth {
+				bt_reset_gpio: bt-reset-gpio {
+					rockchip,pins = <1 19 0 &pcfg_pull_none>;
+				};
+				bt_wake_gpio: bt-wake-gpio {
+					rockchip,pins = <1 28 0 &pcfg_pull_none>;
+				};
+				bt_irq_gpio: bt-irq-gpio {
+					rockchip,pins = <0 9 0 &pcfg_pull_down>;
+				};
+			};
+		};
+	};
+
+	/* Disable Radxa Type-C VBUS - conflicts with OTG */
+	fragment@11 {
+		target-path = "/vbus5v0-typec";
+		__overlay__ {
+			status = "disabled";
+		};
+	};
+
+	/* OTG VBUS pinctrl - new name to avoid conflict */
+	fragment@12 {
+		target-path = "/pinctrl/usb";
+		__overlay__ {
+			usb_otg0_pwren_liontron: usb-otg0-pwren-liontron {
+				rockchip,pins = <3 22 0 &pcfg_pull_none>; /* GPIO3_C6 */
+			};
+		};
+	};
+
+	/* OTG VBUS regulator using new pinctrl */
+	fragment@13 {
+		target-path = "/";
+		__overlay__ {
+			vcc5v0_otg: vcc5v0-otg {
+				compatible = "regulator-fixed";
+				regulator-name = "vcc5v0_otg";
+				regulator-min-microvolt = <5000000>;
+				regulator-max-microvolt = <5000000>;
+				enable-active-high;
+				gpio = <&gpio3 22 0>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&usb_otg0_pwren_liontron>;
+			};
+		};
+	};
+
+	/* Link vbus-supply to OTG PHY */
+	fragment@14 {
+		target-path = "/syscon@2602e000/usb2-phy@0/otg-port";
+		__overlay__ {
+			vbus-supply = <&vcc5v0_otg>;
+		};
+	};
+
+	/* Force USB OTG port to host mode - Type-A connector on Liontron */
+	fragment@15 {
+		target-path = "/usb@23000000";
+		__overlay__ {
+			dr_mode = "host";
+		};
+	};
+
+	/* Fix Ethernet PHY reset GPIO - Radxa uses GPIO2_B5, Liontron uses GPIO2_D7 */
+	fragment@16 {
+		target-path = "/ethernet@2a220000";
+		__overlay__ {
+			snps,reset-gpio = <&gpio2 31 1>; /* GPIO2_D7 active-low */
+			snps,reset-active-low;
+			snps,reset-delays-us = <0 20000 100000>;
+		};
+	};
+
+	/* Enable Ethernet port 2 */
+	fragment@17 {
+		target-path = "/ethernet@2a230000";
+		__overlay__ {
+			status = "okay";
+			phy-mode = "rgmii-rxid";
+			clock_in_out = "output";
+			tx_delay = <0x20>;
+			snps,reset-gpio = <&gpio2 13 1>;
+			snps,reset-active-low;
+			snps,reset-delays-us = <0 20000 100000>;
+			pinctrl-names = "default";
+			pinctrl-0 = <&eth1m0_miim
+						 &eth1m0_tx_bus2
+						 &eth1m0_rx_bus2
+						 &eth1m0_rgmii_clk
+						 &eth1m0_rgmii_bus
+						 &ethm0_clk1_25m_out>;
+			phy-handle = <&rgmii_phy1>;
+		};
+	};
+
+	fragment@18 {
+		target-path = "/ethernet@2a230000/mdio";
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			rgmii_phy1: phy@1 {
+				compatible = "ethernet-phy-ieee802.3-c22";
+				reg = <1>;
+				clocks = <&cru 0x32>;
+				eee-broken-1000t;   /* disable EEE */
+				eee-broken-100tx;
+			};
+		};
+	};
+
+	/* Clear fusb302 default pinctrl. Interrupts remain active */
+	fragment@19 {
+		target-path = "/i2c@2ac90000/fusb302@22";
+		__overlay__ {
+			pinctrl-names = "default";
+			pinctrl-0 = <>;
+		};
+	};
+
+	fragment@20 {
+		target-path = "/leds";
+		__overlay__ {
+			activity-led-green {
+				status = "disabled"; /* GPIO2_D0 = eth1 RGMII TX data pin */
+			};
+			pwr-led-red {
+				status = "disabled"; /* GPIO2_C4 = eth1 RGMII bus pin */
+			};
+		};
+	};
+
+	/* PCA9555 GPIO expander - i2c2 */
+	fragment@21 {
+		target-path = "/i2c@2ac50000";
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			pca9555@20 {
+				compatible = "nxp,pca9555";
+				reg = <0x20>;
+				interrupt-parent = <&gpio0>;
+				interrupts = <24 8>;
+				gpio-controller;
+				#gpio-cells = <2>;
+				status = "okay";
+			};
+		};
+	};
+
+	/* ES8388 Audio codec - i2c3 */
+	fragment@22 {
+		target-path = "/i2c@2ac60000";
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			es8388@11 {
+				compatible = "everest,es8388", "everest,es8323";
+				reg = <0x11>;
+				#sound-dai-cells = <0>;
+				status = "okay";
+			};
+		};
+	};
+
+};

@@ -1,0 +1,13 @@
+[Unit]
+Description=Attach Bluetooth HCI to ttyS2
+After=dev-ttyS2.device
+Requires=dev-ttyS2.device
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/btattach -B /dev/ttyS2 -S 1500000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

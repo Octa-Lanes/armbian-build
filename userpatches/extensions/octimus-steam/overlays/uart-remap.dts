@@ -1,0 +1,22 @@
+/dts-v1/;
+/plugin/;
+
+/* Map RS232 COM0/COM1 to ttyS0/ttyS1 for the sun108 VMC finder.
+ * uart5 (2ad80000) = RS232 COM0 -> ttyS0
+ * uart7 (2ada0000) = RS232 COM1 -> ttyS1
+ * uart0 (2ad40000) parked as ttyS5; old serial1 target parked as serial7.
+ * serial2 (Bluetooth, bt_port "/dev/ttyS2") deliberately untouched.
+ */
+/ {
+	compatible = "rockchip,rk3576";
+
+	fragment@0 {
+		target-path = "/aliases";
+		__overlay__ {
+			serial0 = "/serial@2ad80000";
+			serial1 = "/serial@2ada0000";
+			serial5 = "/serial@2ad40000";
+			serial7 = "/serial@27310000";
+		};
+	};
+};

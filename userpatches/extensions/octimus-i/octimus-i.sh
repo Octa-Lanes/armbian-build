@@ -1,4 +1,5 @@
-# Everything that turns an Armbian image into an Octimus-I one. Enabled only by userpatches/config-octimus-i.conf.
+# Everything that turns an Armbian image into an Octimus-I one, and the base of the octimus-steam extension.
+# Enabled only by userpatches/config-octimus-i.conf and userpatches/config-octimus-steam.conf.
 
 declare -g OCTIMUS_I_DIR="${BASH_SOURCE[0]%/*}" # EXTENSION_DIR is only set inside of hooks
 declare -g OCTIMUS_I_FILES="${OCTIMUS_I_DIR}/files"
@@ -6,9 +7,18 @@ declare -g OCTIMUS_I_RESOURCES="${OCTIMUS_I_DIR}/resources"
 declare -g OCTIMUS_I_PASSWORDS="${USERPATCHES_PATH}/octimus-i.passwords"
 declare -g OCTIMUS_I_USER_DATA_URL="https://8lanes.sgp1.digitaloceanspaces.com/hope-resource/user-data.tar.gz"
 
+# What differs between the boards. The octimus-steam extension sets its own values.
+declare -g OCTIMUS_NAME="octimus-i"
+declare -g OCTIMUS_OVERLAY_DIR="${OCTIMUS_I_RESOURCES}"
+declare -g OCTIMUS_OVERLAYS="rk3576-octimus-i-board" # names of .dts files, in the order in which U-Boot applies them
+
+function extension_prepare_config__octimus_i_image_name() {
+	EXTRA_IMAGE_SUFFIXES+=("_${OCTIMUS_NAME}") # the boards share the Armbian board, so their images would have the same name
+}
+
 function post_family_config__octimus_i() {
 	declare -g BOOTSCRIPT="boot-octimus-i.cmd:boot.cmd"
-	declare -g TZDATA="Asia/Bangkok" # the framework takes it from the build host, which is UTC in Docker
+	declare -g TZDATA="${OCTIMUS_TIMEZONE}" # the framework takes it from the build host, which is UTC in Docker
 }
 
 ### User data archive
@@ -69,6 +79,7 @@ function octimus_i_measure_archive() {
 function post_repo_customize_image__octimus_i() {
 	octimus_i_install_packages
 	octimus_i_create_users
+	octimus_i_answer_setup_questions
 	octimus_i_configure_system
 }
 
@@ -110,7 +121,7 @@ function octimus_i_create_users() {
 	chroot_sdcard groupadd --gid 1000 sun108
 	chroot_sdcard useradd --uid 1000 --gid 1000 --create-home --shell /bin/bash --comment sun108 sun108
 
-	# From here on, what the first-login wizard of Armbian does for the user it creates.
+	# From here on, like the first-login wizard of Armbian does.
 	declare group user
 	for group in sudo netdev audio video disk tty users games dialout plugdev input bluetooth systemd-journal ssh render; do
 		if grep -q "^${group}:" "${SDCARD}/etc/group"; then
@@ -119,8 +130,6 @@ function octimus_i_create_users() {
 	done
 	echo "sun108 ALL=(ALL) NOPASSWD: /usr/bin/psd-overlay-helper" > "${SDCARD}/etc/sudoers.d/octimus-i"
 	chmod 440 "${SDCARD}/etc/sudoers.d/octimus-i"
-	rm -f "${SDCARD}/root/.not_logged_in_yet" "${SDCARD}/root/.desktop_autologin"
-
 	if [[ ! -f "${OCTIMUS_I_PASSWORDS}" ]]; then
 		(
 			umask 077
@@ -137,12 +146,35 @@ function octimus_i_create_users() {
 	chroot "${SDCARD}" /usr/sbin/chpasswd < "${OCTIMUS_I_PASSWORDS}" || exit_with_error "Could not set the passwords from" "${OCTIMUS_I_PASSWORDS}"
 }
 
-function octimus_i_configure_system() {
-	display_alert "Configuring" "desktop, NGINX, boot logo, services, cron" "info"
+# Everything that Armbian or GNOME would otherwise ask at the first login.
+function octimus_i_answer_setup_questions() {
+	display_alert "Setting" "time zone ${OCTIMUS_TIMEZONE}, locale en_US.UTF-8, US keyboard" "info"
 
-	mkdir -p "${SDCARD}/etc/gdm3"
+	[[ -f "${SDCARD}/usr/share/zoneinfo/${OCTIMUS_TIMEZONE}" ]] || exit_with_error "Unknown time zone in OCTIMUS_TIMEZONE" "${OCTIMUS_TIMEZONE}"
+	echo "${OCTIMUS_TIMEZONE}" > "${SDCARD}/etc/timezone"
+	ln -sf "/usr/share/zoneinfo/${OCTIMUS_TIMEZONE}" "${SDCARD}/etc/localtime"
+
+	sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' "${SDCARD}/etc/locale.gen"
+	chroot_sdcard locale-gen en_US.UTF-8
+	chroot_sdcard update-locale --reset LANG=en_US.UTF-8 LANGUAGE=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8
+	install -m 644 "${OCTIMUS_I_FILES}/keyboard" "${SDCARD}/etc/default/keyboard"
+	chroot_sdcard usermod --shell /bin/bash root
+	sed -i 's/^#AcceptEnv LANG/AcceptEnv LANG/' "${SDCARD}/etc/ssh/sshd_config"
+
+	# This file starts the wizard of Armbian.
+	rm -f "${SDCARD}/root/.not_logged_in_yet" "${SDCARD}/root/.desktop_autologin"
+
+	mkdir -p "${SDCARD}/etc/gdm3" "${SDCARD}/etc/dconf/db/local.d"
 	install -m 644 "${OCTIMUS_I_FILES}/gdm3-custom.conf" "${SDCARD}/etc/gdm3/custom.conf"
 	ln -sf /lib/systemd/system/gdm3.service "${SDCARD}/etc/systemd/system/display-manager.service"
+	install -m 644 "${OCTIMUS_I_FILES}/dconf" "${SDCARD}/etc/dconf/db/local.d/50-octimus-i"
+	grep -qx "system-db:local" "${SDCARD}/etc/dconf/profile/user" || exit_with_error "The desktop does not use" "/etc/dconf/db/local.d"
+	chroot_sdcard dconf update
+}
+
+function octimus_i_configure_system() {
+	display_alert "Configuring" "NGINX, boot logo, services, cron" "info"
+
 	ln -sf /usr/bin/chromium "${SDCARD}/usr/bin/chromium-browser"
 
 	run_host_command_logged tar --keep-directory-symlink -xzf "${OCTIMUS_I_RESOURCES}/gnome-remote-desktop-vnc-arm64.tar.gz" -C "${SDCARD}"
@@ -175,7 +207,10 @@ function octimus_i_configure_system() {
 	chroot_sdcard systemctl --no-reload enable octimus-i-grow-user-data.service pm2-root.service \
 		kodmai-sw-updater.service kodmai-sw-updater.timer NetworkManager-wait-online.service
 
-	run_host_command_logged cp "${OCTIMUS_I_RESOURCES}/rk3576-octimus-i-board.dtbo" "${SDCARD}/boot/dtb/rockchip/overlay/"
+	declare overlay
+	for overlay in ${OCTIMUS_OVERLAYS}; do
+		run_host_command_logged dtc -q -@ -I dts -O dtb -o "${SDCARD}/boot/dtb/rockchip/overlay/${overlay}.dtbo" "${OCTIMUS_OVERLAY_DIR}/${overlay}.dts"
+	done
 }
 
 ### Image
@@ -203,10 +238,11 @@ function format_partitions__octimus_i() {
 	mkdir -p "${SDCARD}/user-data"
 }
 
-function image_specific_armbian_env_ready__octimus_i() {
+# Last, because the file has another name afterwards.
+function image_specific_armbian_env_ready__900_octimus_i() {
 	declare env_file="${SDCARD}/boot/armbianEnv.txt"
 	sed -i '/^overlay_prefix=/d; /^overlays=/d' "${env_file}"
-	printf '%s\n' "overlay_prefix=rk3576" "overlays=rk3576-octimus-i-board" >> "${env_file}"
+	printf '%s\n' "overlay_prefix=rk3576" "overlays=${OCTIMUS_OVERLAYS}" >> "${env_file}"
 	run_host_command_logged mv "${env_file}" "${SDCARD}/boot/hopeEnv.txt"
 }
 
@@ -222,6 +258,13 @@ function pre_umount_final_image__octimus_i_user_data() {
 	chmod -R 755 "${home}/sun108-frontend/dist" "${home}/sun108-so/dist"
 	chmod +x "${home}/sun108-ota-agent/"*.sh "${home}/sun108-ota-agent/utils/redis-cli/"*.sh
 	rm -rf "${home}/.config/chromium/"Singleton* "${user_data}/root/.cache/chromium"
+	# The wizard wrote the locale of the original machine into these files.
+	declare rc_file
+	for rc_file in "${home}/.bashrc" "${home}/.xsessionrc"; do
+		[[ ! -f "${rc_file}" ]] || sed -i -E 's/^(export (LANG|LANGUAGE|LC_ALL)=).*/\1en_US.UTF-8/' "${rc_file}"
+	done
+	echo yes > "${home}/.config/gnome-initial-setup-done"
+	chown 1000:1000 "${home}/.config/gnome-initial-setup-done"
 	install -D -m 644 "${OCTIMUS_I_FILES}/dump.pm2" "${user_data}/root/.pm2/dump.pm2"
 
 	run_host_command_logged df -h "${user_data}" "${MOUNT}" "${MOUNT}/boot"
