@@ -94,6 +94,7 @@ function octimus_i_install_packages() {
 	echo "deb [signed-by=/usr/share/keyrings/hopex.gpg] http://hope-apt.8lanes.co/ hopex main" > "${sources}/hopex.list"
 	echo "deb [arch=arm64 signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" > "${sources}/nodesource.list"
 	install -m 644 "${OCTIMUS_I_FILES}/nodesource.pref" "${SDCARD}/etc/apt/preferences.d/nodejs"
+	install -m 644 "${OCTIMUS_I_FILES}/chromium.pref" "${SDCARD}/etc/apt/preferences.d/chromium"
 
 	declare -a packages=(
 		cloud-guest-utils vim modemmanager ppp
@@ -110,6 +111,7 @@ function octimus_i_install_packages() {
 	do_with_retries 3 chroot_sdcard_apt_get_update
 	do_with_retries 3 chroot_sdcard_apt_get --install-recommends install "${packages[@]}"
 	chroot_sdcard "node --version | grep '^v18[.]'"
+	chroot_sdcard "dpkg-query --show chromium chromium-common | grep -c 135.0.7049.84 | grep -x 2"
 	do_with_retries 3 chroot_sdcard npm install --global --no-fund --no-audit --cache /tmp/npm yarn pm2
 	rm -rf "${SDCARD}/tmp/npm"
 }

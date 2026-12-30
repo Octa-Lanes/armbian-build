@@ -89,6 +89,11 @@ both boards use, or add it to the command:
 The locale is `en_US.UTF-8`, the keyboard layout is US and the shell is bash. The user is `sun108`, and the desktop
 logs in as this user automatically.
 
+### Browser version
+
+Chromium stays at version 135, also when `apt upgrade` runs on the machine. To move to another version, change
+`userpatches/extensions/octimus-i/files/chromium.pref` and the check for that version in `octimus-i.sh`.
+
 ### Serial number: set it on every machine
 
 **The serial number in `machine-info.json` is a test value (`TEST-OCTIMUSI-OS-00`), and every board flashed with the
