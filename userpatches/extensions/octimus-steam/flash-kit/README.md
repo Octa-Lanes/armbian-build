@@ -17,7 +17,7 @@ Armbian Noble (Ubuntu 24.04) with the GNOME desktop and the vendor kernel @KERNE
 5. If RKDevTool asks "Do you want to update image download address?", answer **No**.
 6. Do not unplug or power off until RKDevTool says that the download is done.
 
-If `RKDevTool.exe` or `MiniLoaderAll.bin` is missing here, the build did not have it. Copy it into this folder.
+If `MiniLoaderAll.bin` is missing here, the build could not make it. Copy it into this folder.
 
 ## After flashing
 

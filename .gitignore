@@ -15,7 +15,6 @@ ubuntu-*-cloudimg-console.log
 user-data.tar.gz
 user-data.tar.gz.part
 /userpatches/octimus-i.passwords
-/userpatches/extensions/octimus-steam/rkdevtool/
 
 ### output directories
 /.tmp/

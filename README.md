@@ -43,9 +43,6 @@ The Octimus-Steam build also makes `<image>_octimus-steam_desktop.img`, for an S
   ```
   Keep this file: it is the only copy of the passwords. Every board flashed with the image has the same ones, so
   change them with `passwd` on a board that needs its own.
-- **RKDevTool**, only for the Octimus-Steam flash kit. It is not in this public repository. Copy `RKDevTool.exe`,
-  `Language` and `bin` to `userpatches/extensions/octimus-steam/rkdevtool/`, which git ignores. Without it, the build
-  still writes the rest of the kit and warns that RKDevTool is missing.
 - **Internet access**, for the Ubuntu, Kodmai (`hope-apt.8lanes.co`), NodeSource and npm packages.
 
 ## Flash the board
@@ -60,8 +57,8 @@ sudo dd if=output/images/<image>_octimus-i_desktop.img of=/dev/<disk> bs=4M conv
 
 ### Octimus-Steam
 
-Copy the folder `octimus-steam-armbian-flash-<YYYYMMDD>` to a Windows PC and follow the `README.md` in it. The eMMC
-must be 32 GB or larger.
+Copy the folder `octimus-steam-armbian-flash-<YYYYMMDD>` to a Windows PC and follow the `README.md` in it. RKDevTool is
+already in the folder. The eMMC must be 32 GB or larger.
 
 ## Serial number: set it on every machine
 

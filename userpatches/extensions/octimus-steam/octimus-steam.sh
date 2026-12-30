@@ -35,14 +35,7 @@ function post_build_image__octimus_steam_flash_kit() {
 	mkdir -p "${kit}"
 
 	octimus_steam_make_loader "${kit}/MiniLoaderAll.bin"
-	declare tool_dir="${OCTIMUS_STEAM_RKDEVTOOL_DIR:-"${OCTIMUS_STEAM_DIR}/rkdevtool"}" name
-	for name in RKDevTool.exe Language bin; do
-		if [[ -e "${tool_dir}/${name}" ]]; then
-			run_host_command_logged cp -r "${tool_dir}/${name}" "${kit}/"
-		else
-			display_alert "The flash kit is incomplete: RKDevTool file not found" "${tool_dir}/${name}" "wrn"
-		fi
-	done
+	run_host_command_logged cp -r "${OCTIMUS_STEAM_DIR}/rkdevtool/." "${kit}/"
 
 	run_host_command_logged python3 "${OCTIMUS_STEAM_DIR}/flash-kit/make-flash-kit.py" "${FINAL_IMAGE_FILE}" "${kit}" "${IMAGE_INSTALLED_KERNEL_VERSION}"
 	reset_uid_owner "${kit}"
