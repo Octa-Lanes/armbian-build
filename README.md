@@ -91,7 +91,8 @@ logs in as this user automatically.
 
 ### Browser version
 
-Chromium stays at version 135, also when `apt upgrade` runs on the machine. To move to another version, change
+Chromium stays at version 135, also when `apt upgrade` runs on the machine. This also means that the browser gets no
+security updates, so use it only for trusted pages. To move to another version, change
 `userpatches/extensions/octimus-i/files/chromium.pref` and the check for that version in `octimus-i.sh`.
 
 ### Serial number: set it on every machine
