@@ -13,6 +13,8 @@ ubuntu-*-cloudimg-console.log
 
 ### octimus-i resources directories
 user-data.tar.gz
+user-data.tar.gz.part
+/userpatches/octimus-i.passwords
 
 ### output directories
 /.tmp/

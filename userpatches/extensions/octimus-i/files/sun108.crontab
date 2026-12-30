@@ -1,0 +1,2 @@
+*/1 * * * * DISPLAY=:0 bash '/home/sun108/sun108-ota-agent/watchdog-orientation.sh'
+*/1 * * * * DISPLAY=:0 bash '/home/sun108/sun108-ota-agent/watchdog-monitor.sh'

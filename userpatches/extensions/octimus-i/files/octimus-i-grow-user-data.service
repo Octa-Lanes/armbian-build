@@ -1,0 +1,16 @@
+[Unit]
+Description=Octimus-I: grow the user data partition to the size of the storage
+ConditionPathExists=!/var/lib/octimus-i/user-data-grown
+RequiresMountsFor=/user-data
+After=armbian-resize-filesystem.service
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/octimus-i-grow-user-data
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
