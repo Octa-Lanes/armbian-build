@@ -1,0 +1,22 @@
+#!/bin/bash
+# Grows the mounted user data partition to the end of the storage. Safe to repeat after a power cut.
+set -euo pipefail
+export LC_ALL=C
+
+partition="$(readlink -f "$(findmnt -n -o SOURCE --mountpoint /user-data)")"
+number="$(cat "/sys/class/block/${partition##*/}/partition")"
+disk="/dev/$(lsblk -n -d -o PKNAME "${partition}")"
+
+rc=0
+growpart "${disk}" "${number}" || rc=$?
+# 1 means that there is nothing left to grow
+if [[ ${rc} -gt 1 ]]; then
+	echo "growing partition ${number} of ${disk} failed (${rc})" >&2
+	exit "${rc}"
+fi
+resize2fs "${partition}"
+
+mkdir -p /var/lib/octimus-i
+touch /var/lib/octimus-i/user-data-grown
+sync -f /var/lib/octimus-i
+echo "user data on ${partition} is now $(df -h --output=size /user-data | tail -n 1 | tr -d ' ')"

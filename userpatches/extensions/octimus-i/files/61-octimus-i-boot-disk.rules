@@ -1,0 +1,3 @@
+# /dev/octimus-i/<label>: the partitions of the disk the system runs from.
+# Labels and UUIDs cannot tell SD and eMMC apart when both hold the same image.
+SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", ENV{ID_FS_LABEL}=="boot|rootfs|userdata", PROGRAM=="/usr/local/lib/octimus-i/is-on-boot-disk %k", SYMLINK+="octimus-i/$env{ID_FS_LABEL}"

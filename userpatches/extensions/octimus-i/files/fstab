@@ -1,0 +1,8 @@
+# Do not direct edit this file
+# /dev/octimus-i/* are the partitions of the disk that was booted, see /etc/udev/rules.d/61-octimus-i-boot-disk.rules
+/dev/octimus-i/rootfs / ext4 defaults,noatime,commit=120,errors=remount-ro 0 1
+/dev/octimus-i/boot /boot ext4 defaults,ro 0 2
+/dev/octimus-i/userdata /user-data ext4 defaults,noatime,commit=120,errors=remount-ro 0 2
+/user-data/root /root none bind 0 0
+/user-data/home /home none bind 0 0
+tmpfs /tmp tmpfs defaults,nosuid 0 0

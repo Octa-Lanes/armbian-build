@@ -1,0 +1,33 @@
+[
+  {
+    "name": "sun108-api",
+    "namespace": "default",
+    "exec_mode": "fork_mode",
+    "exec_interpreter": "node",
+    "pm_exec_path": "/home/sun108/sun108-api/server.js",
+    "pm_cwd": "/home/sun108/sun108-api",
+    "pm_out_log_path": "/root/.pm2/logs/sun108-api-out.log",
+    "pm_err_log_path": "/root/.pm2/logs/sun108-api-error.log",
+    "pm_pid_path": "/root/.pm2/pids/sun108-api.pid",
+    "node_args": [],
+    "instances": 1,
+    "autostart": true,
+    "autorestart": true,
+    "merge_logs": true,
+    "vizion": true,
+    "pmx": true,
+    "automation": true,
+    "treekill": true,
+    "windowsHide": true,
+    "watch": false,
+    "username": "root",
+    "km_link": false,
+    "kill_retry_time": 100,
+    "instance_var": "NODE_APP_INSTANCE",
+    "env": {
+      "HOME": "/root",
+      "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "PWD": "/home/sun108/sun108-api"
+    }
+  }
+]

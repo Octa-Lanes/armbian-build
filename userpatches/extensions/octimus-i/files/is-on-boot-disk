@@ -1,0 +1,4 @@
+#!/bin/sh
+root="$(readlink -f "/sys/dev/block/$(mountpoint -d /)")"
+partition="$(readlink -f "/sys/class/block/$1")"
+[ "${root%/*}" = "${partition%/*}" ]

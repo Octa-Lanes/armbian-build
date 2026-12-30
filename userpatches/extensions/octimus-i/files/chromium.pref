@@ -1,0 +1,9 @@
+Explanation: 135 is the browser version for the machines. The packages depend on each other's exact version,
+Explanation: and other repositories have newer ones, which "apt upgrade" must not take.
+Package: chromium
+Pin: version 9:135.0.7049.84*
+Pin-Priority: 1001
+
+Package: chromium-common
+Pin: version 135.0.7049.84*
+Pin-Priority: 1001
