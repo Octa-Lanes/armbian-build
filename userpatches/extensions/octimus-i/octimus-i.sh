@@ -161,7 +161,8 @@ function octimus_i_answer_setup_questions() {
 	chroot_sdcard update-locale --reset LANG=en_US.UTF-8 LANGUAGE=en_US.UTF-8 LC_MESSAGES=en_US.UTF-8
 	install -m 644 "${OCTIMUS_I_FILES}/keyboard" "${SDCARD}/etc/default/keyboard"
 	chroot_sdcard usermod --shell /bin/bash root
-	sed -i 's/^#AcceptEnv LANG/AcceptEnv LANG/' "${SDCARD}/etc/ssh/sshd_config"
+	# In a file of its own, because the first boot of Armbian turns it off in sshd_config.
+	echo "AcceptEnv LANG LC_*" > "${SDCARD}/etc/ssh/sshd_config.d/octimus-i.conf"
 
 	# This file starts the wizard of Armbian.
 	rm -f "${SDCARD}/root/.not_logged_in_yet" "${SDCARD}/root/.desktop_autologin"
