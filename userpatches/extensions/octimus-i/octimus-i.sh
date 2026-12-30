@@ -233,6 +233,8 @@ function post_create_partitions__octimus_i() {
 }
 
 function format_partitions__octimus_i() {
+	check_loop_device "${LOOP}p2" # also creates the device files, which Docker does not do
+	check_loop_device "${LOOP}p4"
 	run_host_command_logged mkfs.ext4 -q -F -L recovery "${LOOP}p2"
 	run_host_command_logged mkfs.ext4 -q -F -L userdata "${LOOP}p4"
 
