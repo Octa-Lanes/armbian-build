@@ -207,6 +207,8 @@ function octimus_i_configure_system() {
 	install -D -m 755 "${OCTIMUS_I_FILES}/is-on-boot-disk" "${SDCARD}/usr/local/lib/octimus-i/is-on-boot-disk"
 	install -m 755 "${OCTIMUS_I_FILES}/octimus-i-grow-user-data" "${SDCARD}/usr/local/sbin/"
 	install -m 644 "${OCTIMUS_I_FILES}/octimus-i-grow-user-data.service" "${OCTIMUS_I_FILES}/pm2-root.service" "${SDCARD}/etc/systemd/system/"
+	# The VNC build does not know the option of this service. It runs in the session of the user instead.
+	chroot_sdcard systemctl --no-reload disable gnome-remote-desktop.service
 	chroot_sdcard systemctl --no-reload enable octimus-i-grow-user-data.service pm2-root.service \
 		kodmai-sw-updater.service kodmai-sw-updater.timer NetworkManager-wait-online.service
 

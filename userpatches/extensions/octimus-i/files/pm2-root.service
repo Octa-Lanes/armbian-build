@@ -16,6 +16,8 @@ Environment=HOME=/root
 Environment=PM2_HOME=/root/.pm2
 PIDFile=/root/.pm2/pm2.pid
 Restart=on-failure
+# A start that is cut off can save an incomplete process list.
+TimeoutStartSec=15min
 ExecStart=/usr/bin/pm2 resurrect
 ExecReload=/usr/bin/pm2 reload all
 ExecStop=/usr/bin/pm2 kill
